@@ -1,0 +1,38 @@
+name: Pipeline de Clima Diário
+
+# Define os gatilhos de execução do processo
+on:
+  schedule:
+    # Agenda a execução automática diária às 03:00 UTC (00:00 no horário de Brasília)
+    - cron: '0 3 * * *'
+  workflow_dispatch: # Adiciona um botão no painel do GitHub para você rodar manualmente quando desejar
+
+jobs:
+  executar-etl:
+    runs-on: ubuntu-latest # Instancia uma máquina virtual Linux leve e gratuita nos servidores do GitHub
+
+    steps:
+    # Passo 1: Copia os arquivos do seu repositório para o servidor temporário
+    - name: Baixar o código do repositório
+      uses: actions/checkout@v3
+
+    # Passo 2: Prepara o ambiente Python
+    - name: Configurar o Python 3.10
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    # Passo 3: Instala as bibliotecas necessárias diretamente por aqui (Sem requirements.txt)
+    - name: Instalar dependências do projeto
+      run: |
+        python -m pip install --upgrade pip
+        pip install requests pandas boto3 google-cloud-bigquery pyarrow
+
+    # Passo 4: Executa o seu script Python e injeta as credenciais seguras
+    - name: Executar o Script ETL de Clima
+      env:
+        # Vincula os Secrets criados no GitHub às variáveis de ambiente que o seu Python lerá
+        B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+        B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+        GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+      run: python main.py
